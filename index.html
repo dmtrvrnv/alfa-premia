@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Калькулятор премии · Альфа-Банк</title>
+<style>
+  :root{
+    --red:#EF3124;
+    --red-dark:#D81E10;
+    --ink:#14181F;
+    --muted:#6B7280;
+    --line:#E7E9EE;
+    --bg:#F4F5F7;
+    --card:#FFFFFF;
+    --green:#12A150;
+    --amber:#E8890C;
+    --radius:18px;
+    --shadow:0 1px 2px rgba(20,24,31,.04), 0 8px 24px rgba(20,24,31,.06);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink);background:var(--bg);
+    line-height:1.45;
+    padding:0 16px calc(48px + env(safe-area-inset-bottom));
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ── шапка ── */
+  .topbar{
+    position:relative;margin:0 -16px 0;
+    background:linear-gradient(120deg,#EF3124 0%,#C81A0E 100%);
+    color:#fff;padding:20px 16px 30px;
+    overflow:hidden;
+  }
+  .topbar::after{content:"";position:absolute;right:-60px;top:-70px;width:220px;height:220px;
+    background:radial-gradient(circle,rgba(255,255,255,.18),transparent 62%);pointer-events:none}
+  .brand{display:flex;align-items:center;gap:10px;max-width:1080px;margin:0 auto}
+  .logo{width:34px;height:34px;border-radius:9px;background:#fff;color:var(--red);
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:21px;
+    box-shadow:0 2px 8px rgba(0,0,0,.18);flex:none}
+  .brand b{font-size:15px;letter-spacing:.2px;font-weight:600}
+  .head-title{max-width:1080px;margin:16px auto 0}
+  .head-title h1{margin:0;font-size:26px;font-weight:750;letter-spacing:-.4px}
+  .head-title p{margin:5px 0 0;font-size:14px;opacity:.9}
+
+  /* ── раскладка ── */
+  .layout{max-width:1080px;margin:-16px auto 0;display:grid;grid-template-columns:344px 1fr;gap:20px;align-items:start}
+  @media(max-width:900px){.layout{grid-template-columns:1fr;margin-top:16px}}
+
+  /* ── карточка результата ── */
+  .result{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:22px 20px;position:sticky;top:16px}
+  @media(max-width:900px){.result{position:static}}
+  .ring-wrap{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .ring{position:relative;width:190px;height:190px}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .track{stroke:#EEF0F3}
+  .ring .prog{stroke:var(--green);transition:stroke-dashoffset .55s cubic-bezier(.2,.7,.2,1),stroke .3s}
+  .ring .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring .big{font-size:44px;font-weight:800;letter-spacing:-1.5px;line-height:1}
+  .ring .big span{font-size:22px;font-weight:700;margin-left:1px}
+  .ring .cap{font-size:12px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.6px}
+  .status{margin:14px auto 0;text-align:center;font-weight:650;font-size:15px}
+  .filled{text-align:center;color:var(--muted);font-size:12.5px;margin-top:3px}
+
+  .rdiv{height:1px;background:var(--line);margin:18px 0}
+  .opt-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}
+  .opt-row + .opt-row{margin-top:14px}
+  .opt-row label{color:var(--ink);font-weight:550}
+  .opt-row .hint{color:var(--muted);font-size:12px;font-weight:400;margin-top:1px}
+  .switch{position:relative;width:44px;height:26px;flex:none;cursor:pointer}
+  .switch input{opacity:0;width:0;height:0;position:absolute}
+  .slider{position:absolute;inset:0;background:#D5D8DE;border-radius:99px;transition:.2s}
+  .slider::before{content:"";position:absolute;height:20px;width:20px;left:3px;top:3px;background:#fff;
+    border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .switch input:checked + .slider{background:var(--red)}
+  .switch input:checked + .slider::before{transform:translateX(18px)}
+  .base-input{width:120px;text-align:right}
+  .premium-out{background:#FCF0EF;border:1px solid #F6D6D2;border-radius:12px;padding:12px 14px;margin-top:14px;
+    display:none}
+  .premium-out.on{display:block}
+  .premium-out .lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .premium-out .val{font-size:22px;font-weight:800;color:var(--red);margin-top:2px}
+  .reset{margin-top:16px;width:100%;border:1px solid var(--line);background:#fff;color:var(--muted);
+    padding:11px;border-radius:12px;font-size:13.5px;font-weight:600;cursor:pointer;transition:.15s}
+  .reset:hover{background:#FAFAFB;color:var(--ink);border-color:#D9DCE2}
+
+  /* ── показатели ── */
+  .layout main{padding-top:20px}
+  @media(max-width:900px){.layout main{padding-top:4px}}
+  .section-h{display:flex;align-items:baseline;justify-content:space-between;margin:2px 2px 12px}
+  .section-h h2{margin:0;font-size:16px;font-weight:700}
+  .section-h span{font-size:12.5px;color:var(--muted)}
+  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:620px){.metrics{grid-template-columns:1fr}}
+
+  .metric{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:16px 16px 14px;display:flex;flex-direction:column}
+  .m-head{display:flex;align-items:flex-start;gap:11px}
+  .m-icon{width:40px;height:40px;border-radius:11px;flex:none;display:flex;align-items:center;justify-content:center;
+    background:#FDECEA;color:var(--red)}
+  .m-icon svg{width:22px;height:22px}
+  .m-title{flex:1;min-width:0}
+  .m-name{font-weight:650;font-size:14.5px;line-height:1.25}
+  .m-tags{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
+  .tag{font-size:11px;font-weight:600;padding:2px 7px;border-radius:99px;white-space:nowrap}
+  .tag.unit{background:#EEF1F4;color:#5B6472}
+  .tag.weight{background:#FDECEA;color:var(--red)}
+  .m-pct{font-size:19px;font-weight:800;letter-spacing:-.5px;color:#B9BFC8}
+  .m-pct.set{color:var(--ink)}
+
+  .m-inputs{display:flex;gap:10px;margin-top:14px}
+  .m-inputs label{flex:1;font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+  .m-inputs input{width:100%;margin-top:5px;padding:10px 11px;border:1.4px solid var(--line);border-radius:11px;
+    font-size:15px;font-weight:600;color:var(--ink);background:#fff;font-family:inherit;transition:.15s;
+    text-transform:none;letter-spacing:0}
+  .m-inputs input::placeholder{color:#C2C7CF;font-weight:500}
+  .m-inputs input:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 3px rgba(239,49,36,.13)}
+
+  .m-bar{height:7px;border-radius:99px;background:#EEF0F3;margin-top:14px;overflow:hidden}
+  .m-bar-fill{height:100%;width:0;border-radius:99px;background:var(--green);transition:width .45s cubic-bezier(.2,.7,.2,1),background .3s}
+  .m-foot{display:flex;justify-content:space-between;align-items:center;margin-top:9px;font-size:12px;color:var(--muted)}
+  .m-foot .contrib{font-weight:600}
+  .m-foot .over{color:var(--green);font-weight:700;display:none}
+  .m-foot .over.on{display:inline}
+
+  /* ── низ ── */
+  .note{max-width:1080px;margin:22px auto 0;color:var(--muted);font-size:12.5px;line-height:1.6;
+    background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .note b{color:var(--ink)}
+  .note code{background:#F1F2F5;padding:1px 6px;border-radius:6px;font-size:12px}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><div class="logo">А</div><b>Альфа-Банк</b></div>
+  <div class="head-title">
+    <h1>Калькулятор премии</h1>
+    <p>Выполнение плана менеджера — заполните план и факт по каждому показателю</p>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- РЕЗУЛЬТАТ -->
+  <aside class="result">
+    <div class="ring-wrap">
+      <div class="ring">
+        <svg width="190" height="190" viewBox="0 0 190 190">
+          <circle class="track" cx="95" cy="95" r="80" fill="none" stroke-width="15"/>
+          <circle class="prog" id="ring" cx="95" cy="95" r="80" fill="none" stroke-width="15" stroke-linecap="round"/>
+        </svg>
+        <div class="center">
+          <div class="big"><span id="ovNum">0</span><span>%</span></div>
+          <div class="cap">выполнение</div>
+        </div>
+      </div>
+      <div class="status" id="status">Заполните показатели</div>
+      <div class="filled" id="filled">заполнено 0 из 6</div>
+    </div>
+
+    <div class="rdiv"></div>
+
+    <div class="opt-row">
+      <div>
+        <label for="capToggle">Ограничить 100%</label>
+        <div class="hint">не засчитывать перевыполнение</div>
+      </div>
+      <span class="switch"><input type="checkbox" id="capToggle"><span class="slider"></span></span>
+    </div>
+
+    <div class="opt-row">
+      <div>
+        <label for="baseInput">База премии, ₽</label>
+        <div class="hint">оклад / фонд — необязательно</div>
+      </div>
+      <input class="base-input" type="text" inputmode="decimal" id="baseInput" placeholder="—">
+    </div>
+
+    <div class="premium-out" id="premOut">
+      <div class="lbl">Премия ≈</div>
+      <div class="val" id="premVal">0 ₽</div>
+    </div>
+
+    <button class="reset" id="resetBtn">Очистить всё</button>
+  </aside>
+
+  <!-- ПОКАЗАТЕЛИ -->
+  <main>
+    <div class="section-h">
+      <h2>Показатели</h2>
+      <span>сумма весов — 100%</span>
+    </div>
+    <div class="metrics" id="metrics"></div>
+  </main>
+
+</div>
+
+<div class="note">
+  <b>Как считается.</b> По каждому показателю: выполнение = <code>факт ÷ план × 100%</code>.
+  Итог = сумма выполнений, взвешенных по долям (карты — 25%, остальные — по 15%).
+  Переключатель «Ограничить 100%» отсекает перевыполнение при подсчёте итога.
+  Цвета — визуальный ориентир, а не официальная шкала премирования. Данные сохраняются только в этом браузере.
+</div>
+
+<script>
+  const METRICS = [
+    {id:'cards',       name:'Карты дебетовые + кредитные', unit:'шт',    weight:0.25},
+    {id:'deposits',    name:'Депозиты и вклады',           unit:'тыс ₽', weight:0.15},
+    {id:'commissions', name:'Комиссионные по кредитам',    unit:'тыс ₽', weight:0.15},
+    {id:'credits',     name:'Кредиты',                     unit:'тыс ₽', weight:0.15},
+    {id:'investments', name:'Инвестиции',                  unit:'тыс ₽', weight:0.15},
+    {id:'mmb',         name:'ММБ',                         unit:'шт',    weight:0.15},
+  ];
+
+  const ICONS = {
+    cards:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.6"/><path d="M2 10h20"/><path d="M6 15h5"/></svg>',
+    deposits:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3V6"/><path d="M4.5 12v6c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3v-6"/></svg>',
+    commissions:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="7.5" r="2.3"/><circle cx="16.5" cy="16.5" r="2.3"/><path d="M18 6 6 18"/></svg>',
+    credits:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.4"/><circle cx="12" cy="12" r="2.6"/><path d="M5.6 9v6M18.4 9v6"/></svg>',
+    investments:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 3.5 3L20 8"/><path d="M15.5 8H20v4.5"/></svg>',
+    mmb:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V7.5L6 4h12l2 3.5V10"/><path d="M4 10c0 1.4 1.1 2.4 2.4 2.4S8.8 11.4 8.8 10c0 1.4 1.1 2.4 2.4 2.4S13.6 11.4 13.6 10c0 1.4 1.1 2.4 2.4 2.4S18.4 11.4 18.4 10"/><path d="M5.3 12.3V20h13.4v-7.7"/><path d="M10 20v-4.2h4V20"/></svg>',
+  };
+
+  const GREEN='#12A150', AMBER='#E8890C', RED='#EF3124', GREY='#C7CBD2';
+  const LS='alfa_premia_v1';
+
+  // ── состояние ──
+  let state = {};
+  try{ state = JSON.parse(localStorage.getItem(LS)) || {}; }catch(e){ state = {}; }
+  METRICS.forEach(m=>{ state[m.id] = state[m.id] || {plan:'',fact:''}; });
+  if(typeof state._cap  === 'undefined') state._cap  = false;
+  if(typeof state._base === 'undefined') state._base = '';
+  const saveState = ()=>{ try{ localStorage.setItem(LS, JSON.stringify(state)); }catch(e){} };
+
+  // ── числа ──
+  const parseNum = s => { const n = parseFloat(String(s).replace(/\s/g,'').replace(',','.')); return isFinite(n)?n:NaN; };
+  const group = n => {
+    if(!isFinite(n)) return '';
+    const p = String(n).split('.');
+    p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+    return p.join(',');
+  };
+  const fmtRub = n => isFinite(n) ? group(Math.round(n)) + ' ₽' : '0 ₽';
+  const showVal = raw => { const n = parseNum(raw); return isNaN(n) ? '' : group(n); };
+
+  // ── построение карточек ──
+  const wrap = document.getElementById('metrics');
+  METRICS.forEach(m=>{
+    const el = document.createElement('div');
+    el.className='metric'; el.dataset.id=m.id;
+    el.innerHTML =
+      '<div class="m-head">'+
+        '<div class="m-icon">'+ICONS[m.id]+'</div>'+
+        '<div class="m-title"><div class="m-name">'+m.name+'</div>'+
+          '<div class="m-tags"><span class="tag unit">'+m.unit+'</span><span class="tag weight">вес '+(m.weight*100)+'%</span></div>'+
+        '</div>'+
+        '<div class="m-pct" data-role="pct">—</div>'+
+      '</div>'+
+      '<div class="m-inputs">'+
+        '<label>План<input type="text" inputmode="decimal" data-role="plan" placeholder="0"></label>'+
+        '<label>Факт<input type="text" inputmode="decimal" data-role="fact" placeholder="0"></label>'+
+      '</div>'+
+      '<div class="m-bar"><div class="m-bar-fill" data-role="bar"></div></div>'+
+      '<div class="m-foot"><span class="contrib" data-role="contrib">вклад в план: 0%</span><span class="over" data-role="over">перевыполнение</span></div>';
+    wrap.appendChild(el);
+
+    ['plan','fact'].forEach(role=>{
+      const inp = el.querySelector('[data-role="'+role+'"]');
+      inp.value = showVal(state[m.id][role]);
+      inp.addEventListener('input', ()=>{ state[m.id][role]=inp.value; saveState(); recalc(); });
+      inp.addEventListener('focus', ()=>{ inp.value = String(inp.value).replace(/\s/g,''); });
+      inp.addEventListener('blur',  ()=>{ inp.value = showVal(inp.value); });
+    });
+  });
+
+  // ── опции ──
+  const capToggle = document.getElementById('capToggle');
+  const baseInput = document.getElementById('baseInput');
+  capToggle.checked = !!state._cap;
+  baseInput.value = showVal(state._base);
+  capToggle.addEventListener('change', ()=>{ state._cap=capToggle.checked; saveState(); recalc(); });
+  baseInput.addEventListener('input', ()=>{ state._base=baseInput.value; saveState(); recalc(); });
+  baseInput.addEventListener('focus', ()=>{ baseInput.value=String(baseInput.value).replace(/\s/g,''); });
+  baseInput.addEventListener('blur',  ()=>{ baseInput.value=showVal(baseInput.value); });
+
+  document.getElementById('resetBtn').addEventListener('click', ()=>{
+    if(!confirm('Очистить все введённые значения?')) return;
+    METRICS.forEach(m=>{ state[m.id]={plan:'',fact:''}; });
+    state._base=''; saveState();
+    document.querySelectorAll('.m-inputs input').forEach(i=>i.value='');
+    baseInput.value=''; recalc();
+  });
+
+  // ── ring ──
+  const R=80, C=2*Math.PI*R;
+  const ring=document.getElementById('ring');
+  ring.style.strokeDasharray=C;
+
+  function colorFor(p){ if(p>=100)return GREEN; if(p>=85)return AMBER; if(p>0)return RED; return GREY; }
+
+  function recalc(){
+    let overall=0, filled=0;
+    const cap = capToggle.checked;
+
+    METRICS.forEach(m=>{
+      const el=wrap.querySelector('[data-id="'+m.id+'"]');
+      const plan=parseNum(state[m.id].plan), fact=parseNum(state[m.id].fact);
+      const pctEl=el.querySelector('[data-role="pct"]');
+      const bar=el.querySelector('[data-role="bar"]');
+      const contribEl=el.querySelector('[data-role="contrib"]');
+      const overEl=el.querySelector('[data-role="over"]');
+
+      if(isFinite(plan) && plan>0 && isFinite(fact)){
+        filled++;
+        const ratio=fact/plan, pct=ratio*100;
+        const used=cap?Math.min(ratio,1):ratio;
+        const contrib=m.weight*used*100;
+        overall+=contrib;
+
+        const col=colorFor(pct);
+        pctEl.textContent=Math.round(pct)+'%'; pctEl.classList.add('set'); pctEl.style.color=col;
+        bar.style.width=Math.max(0,Math.min(100,pct))+'%'; bar.style.background=col;
+        contribEl.textContent='вклад в план: '+ (Math.round(contrib*10)/10) +'%';
+        overEl.classList.toggle('on', pct>100 && cap);
+      } else {
+        pctEl.textContent='—'; pctEl.classList.remove('set'); pctEl.style.color='';
+        bar.style.width='0'; contribEl.textContent='вклад в план: 0%'; overEl.classList.remove('on');
+      }
+    });
+
+    // ring + итог
+    const col=colorFor(overall);
+    const vis=Math.max(0,Math.min(100,overall));
+    ring.style.strokeDashoffset=C*(1-vis/100);
+    ring.style.stroke=col;
+    document.getElementById('ovNum').textContent=Math.round(overall*10)/10;
+    const st=document.getElementById('status');
+    st.style.color=col;
+    st.textContent = overall>=100 ? 'План выполнен' : overall>=85 ? 'Почти у цели' : overall>0 ? 'Ниже плана' : 'Заполните показатели';
+    document.getElementById('filled').textContent='заполнено '+filled+' из 6';
+
+    // премия
+    const base=parseNum(state._base);
+    const out=document.getElementById('premOut');
+    if(isFinite(base) && base>0){
+      out.classList.add('on');
+      document.getElementById('premVal').textContent=fmtRub(base*overall/100);
+    } else out.classList.remove('on');
+  }
+
+  recalc();
+</script>
+</body>
+</html>
